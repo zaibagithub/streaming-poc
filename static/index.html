@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Streaming POC</title>
+  <style>
+    body {
+      font-family: Arial;
+      display: flex;
+      gap: 20px;
+      padding: 20px;
+    }
+    .box {
+      border: 2px solid black;
+      padding: 15px;
+      width: 250px;
+      height: 400px;
+      text-align: center;
+      overflow-y: auto;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+
+<div class="box">
+  <h3>Polling</h3>
+  <div id="polling">Waiting...</div>
+</div>
+
+<div class="box">
+  <h3>SSE</h3>
+  <div id="sse">Waiting...</div>
+</div>
+
+<div class="box">
+  <h3>WebSocket</h3>
+  <div id="ws">Waiting...</div>
+</div>
+
+<script>
+/* -------------------------
+   POLLING
+------------------------- */
+setInterval(async () => {
+  try {
+    const res = await fetch("/poll");
+    const data = await res.json();
+
+    const el = document.getElementById("polling");
+    if (el.innerText === "Waiting...") el.innerText = "";
+    el.innerText += data.message + "\n";
+
+  } catch {
+    document.getElementById("polling").innerText = "Polling error";
+  }
+}, 3000);
+
+
+/* -------------------------
+   SSE
+------------------------- */
+const sseEl = document.getElementById("sse");
+sseEl.innerText = "";
+
+const sse = new EventSource("/sse");
+sse.onmessage = (event) => {
+  sseEl.innerText += event.data + "\n";
+};
+
+
+/* -------------------------
+   WEBSOCKET (FIXED)
+------------------------- */
+const wsEl = document.getElementById("ws");
+wsEl.innerText = "";
+
+const socket = new WebSocket(`ws://${location.host}/ws`);
+
+socket.onopen = () => {
+  wsEl.innerText += "[WebSocket Connected]\n";
+};
+
+socket.onmessage = (event) => {
+  wsEl.innerText += event.data + "\n";
+};
+
+socket.onerror = (err) => {
+  wsEl.innerText += "[WebSocket ERROR]\n";
+  console.log("WebSocket error:", err);
+};
+
+socket.onclose = () => {
+  wsEl.innerText += "\n[WebSocket Connection Closed]\n";
+};
+</script>
+
+</body>
+</html>
